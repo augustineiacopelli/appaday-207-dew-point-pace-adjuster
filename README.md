@@ -6,6 +6,10 @@ Adjust a running pace or a race goal time for heat and humidity. Enter the tempe
 
 Part of the [AppADay portfolio](https://augustineiacopelli.github.io/appaday/).
 
+## Current conditions
+
+Tap **Use my location** and the app asks the browser for your position, then fills in the current temperature and dew point from [Open-Meteo](https://open-meteo.com/), a free weather API that needs no key. Coordinates are rounded to two decimals (about a kilometer) before they are sent, and nothing else leaves the device. If location is denied or the service cannot be reached, the app says so and you can enter conditions by hand.
+
 ## Methods and sources
 
 **Hadley.** Mark Hadley's heat chart, keyed on temperature plus dew point. Bands start at 101 (0 to 0.5%), 111 (0.5 to 1%), 121 (1 to 2%), 131 (2 to 3%), 141 (3 to 4.5%), 151 (4.5 to 6%), 161 (6 to 8%) and 171 (8 to 10%). At 181 and above the pace is withheld because hard running is not recommended.
@@ -44,4 +48,4 @@ node test.js
 
 ## Details
 
-Single self-contained `index.html`, vanilla HTML, CSS and JavaScript, no Claude API. Settings (default method, default unit, reset with an in-app confirm step) live behind the gear button. Inputs are saved to localStorage under `appaday-207-dewpace`. Works offline once loaded.
+Single self-contained `index.html`, vanilla HTML, CSS and JavaScript, no Claude API. Settings (default method, default unit, reset with an in-app confirm step) live behind the gear button. Inputs are saved to localStorage under `appaday-207-dewpace`. Works offline once loaded, except for the optional Use my location lookup.

@@ -74,6 +74,13 @@ button{cursor:pointer}
 .seg{display:flex;flex-wrap:wrap;gap:0.35rem;padding:0.25rem;border-radius:0.75rem;background:#120E14;border:1px solid var(--line)}
 .seg button{flex:1 1 auto;min-height:44px;min-width:44px;padding:0 0.8rem;border:0;border-radius:0.55rem;background:transparent;color:var(--muted);font-weight:600;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.locate{display:flex;align-items:center;justify-content:center;gap:0.5rem;width:100%;min-height:44px;margin-bottom:0.85rem;padding:0 1rem;border-radius:0.6rem;border:1px solid var(--accent);background:rgba(209,77,114,0.14);font-weight:600}
+.locate:hover{background:rgba(209,77,114,0.24)}
+.locate:disabled{opacity:0.6;cursor:wait}
+.locate svg{width:18px;height:18px;flex:0 0 18px}
+.loc-status{margin:-0.4rem 0 0.85rem;font-size:0.85em;color:var(--muted)}
+.loc-status:empty{display:none}
+.loc-status.bad{color:var(--stop)}
 .readout{margin-top:0.25rem;padding:0.7rem 0.85rem;border-radius:0.6rem;background:rgba(209,77,114,0.1);border:1px dashed rgba(242,141,169,0.45);display:flex;flex-wrap:wrap;gap:0.25rem 1rem;font-size:0.92em}
 .readout b{font-variant-numeric:tabular-nums;color:var(--text)}
 .readout span{color:var(--muted)}
@@ -171,6 +178,11 @@ select{width:100%;min-height:48px;padding:0 0.8rem;border-radius:0.6rem;border:1
     <section class="col" aria-label="Inputs">
       <div class="card">
         <h2><span class="num">1</span>Conditions</h2>
+        <button class="locate" id="locate" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="locate-label">Use my location</span>
+        </button>
+        <p class="loc-status" id="loc-status" aria-live="polite"></p>
         <div class="field" id="f-temp">
           <label for="in-temp">Temperature</label>
           <div class="inwrap"><input id="in-temp" data-bind="temp" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="suf">&deg;F</span></div>
@@ -854,6 +866,59 @@ const DewCalc = Object.freeze((function () {
       }
     });
   });
+
+  /* ---------- current conditions (Open-Meteo, no key) ---------- */
+  var WX_URL = 'https://api.open-meteo.com/v1/forecast';
+  function locStatus(msg, bad) {
+    var el = $('loc-status');
+    el.textContent = msg;
+    el.classList.toggle('bad', !!bad);
+  }
+  function locBusy(on) {
+    $('locate').disabled = on;
+    $('locate-label').textContent = on ? 'Getting conditions...' : 'Use my location';
+  }
+  function fetchConditions(lat, lon) {
+    var url = WX_URL + '?latitude=' + lat.toFixed(2) + '&longitude=' + lon.toFixed(2) +
+      '&current=temperature_2m,dew_point_2m,relative_humidity_2m&temperature_unit=fahrenheit&timezone=auto';
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('http');
+      return r.json();
+    }).then(function (j) {
+      var c = j && j.current;
+      if (!c || typeof c.temperature_2m !== 'number' || typeof c.dew_point_2m !== 'number') throw new Error('data');
+      return c;
+    });
+  }
+  function useLocation() {
+    if (!navigator.geolocation) { locStatus('This browser cannot share a location. Enter conditions by hand.', true); return; }
+    if (!navigator.onLine) { locStatus('You appear to be offline. Enter conditions by hand.', true); return; }
+    locBusy(true); locStatus('');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      fetchConditions(pos.coords.latitude, pos.coords.longitude).then(function (c) {
+        var t = Math.round(c.temperature_2m * 10) / 10;
+        var d = Math.round(Math.min(c.dew_point_2m, c.temperature_2m) * 10) / 10;
+        S.temp = String(t).replace(/\.0$/, '');
+        S.dew = String(d).replace(/\.0$/, '');
+        if (typeof c.relative_humidity_2m === 'number') S.rh = String(Math.round(c.relative_humidity_2m));
+        S.hmode = 'dew';
+        render();
+        var when = typeof c.time === 'string' && c.time.length >= 16 ? ' as of ' + c.time.slice(11, 16) : '';
+        var msg = 'Now near you' + when + ': ' + Math.round(t) + DEG + 'F, dew point ' + Math.round(d) + DEG + 'F';
+        if (typeof c.relative_humidity_2m === 'number') msg += ', humidity ' + Math.round(c.relative_humidity_2m) + '%';
+        msg += '. Source: Open-Meteo.';
+        if (t < 32) msg += ' Below 32' + DEG + 'F, so no heat adjustment applies.';
+        locStatus(msg, false);
+      }).catch(function () {
+        locStatus('Could not reach the weather service. Check your connection or enter conditions by hand.', true);
+      }).then(function () { locBusy(false); });
+    }, function (err) {
+      locBusy(false);
+      locStatus(err && err.code === 1 ? 'Location permission was denied. Allow it in your browser settings or enter conditions by hand.' :
+        'Could not find your location. Try again or enter conditions by hand.', true);
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+  }
+  $('locate').addEventListener('click', useLocation);
 
   /* ---------- settings ---------- */
   var lastFocus = null;

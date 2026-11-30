@@ -212,7 +212,7 @@ select{width:100%;min-height:48px;padding:0 0.8rem;border-radius:0.6rem;border:1
         <h2><span class="num">2</span>Pace</h2>
         <div class="field" id="f-pace">
           <label for="in-pace">Base pace (m:ss)</label>
-          <div class="inwrap"><input id="in-pace" data-bind="pace" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="9:00"><span class="suf unit-suf">/mi</span></div>
+          <div class="inwrap"><input id="in-pace" data-bind="pace" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="900 for 9:00" pattern="[0-9:]*"><span class="suf unit-suf">/mi</span></div>
           <p class="err" id="e-pace" role="alert"></p>
         </div>
         <div class="field">
@@ -228,7 +228,7 @@ select{width:100%;min-height:48px;padding:0 0.8rem;border-radius:0.6rem;border:1
         <h2><span class="num">2</span>Race</h2>
         <div class="field" id="f-goal">
           <label for="in-goal">Goal time (h:mm:ss)</label>
-          <div class="inwrap"><input id="in-goal" data-bind="goal" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="3:30:00"></div>
+          <div class="inwrap"><input id="in-goal" data-bind="goal" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="33000 for 3:30:00" pattern="[0-9:]*"></div>
           <p class="err" id="e-goal" role="alert"></p>
         </div>
         <div class="field">
@@ -553,7 +553,7 @@ const DewCalc = Object.freeze((function () {
 
     if (S.tab === 'training') {
       var p = DewCalc.parsePace(S.pace);
-      if (p === null) e.pace = 'Use m:ss, like 9:00.';
+      if (p === null) e.pace = 'Type the digits, like 900 for 9:00.';
       else if (p < 180 || p > 1200) e.pace = 'Base pace must be 3:00 to 20:00.';
       else v.base = p;
     } else {
@@ -567,7 +567,7 @@ const DewCalc = Object.freeze((function () {
       } else {
         dist = DISTS[S.dist] * (S.unit === 'km' ? KM : 1);
       }
-      if (g === null) e.goal = 'Use h:mm:ss or mm:ss, like 3:30:00.';
+      if (g === null) e.goal = 'Type the digits, like 33000 for 3:30:00.';
       else if (dist !== null) {
         var ip = g / dist;
         if (ip < 180 || ip > 1200) e.goal = 'That is ' + DewCalc.formatPace(ip) + uLabel() + '. Goal pace must be 3:00 to 20:00.';
@@ -856,8 +856,23 @@ const DewCalc = Object.freeze((function () {
     S[k] = val;
     render();
   });
+  // Phone number pads have no colon key, so digits are formatted as you type:
+  // 900 -> 9:00, 1030 -> 10:30, 33000 -> 3:30:00.
+  function autoColon(v, maxDigits) {
+    var d = v.replace(/\D/g, '').replace(/^0+(?=\d{3})/, '').slice(0, maxDigits);
+    if (d.length < 3) return d;
+    if (d.length <= 4) return d.slice(0, -2) + ':' + d.slice(-2);
+    return d.slice(0, -4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2);
+  }
   document.querySelectorAll('[data-bind]').forEach(function (inp) {
-    inp.addEventListener('input', function () { S[inp.getAttribute('data-bind')] = inp.value; render(); });
+    inp.addEventListener('input', function () {
+      var k = inp.getAttribute('data-bind');
+      if (k === 'pace' || k === 'goal') {
+        var f = autoColon(inp.value, k === 'pace' ? 4 : 6);
+        if (f !== inp.value) inp.value = f;
+      }
+      S[k] = inp.value; render();
+    });
   });
   document.querySelectorAll('[data-tab]').forEach(function (b) {
     b.addEventListener('keydown', function (e) {

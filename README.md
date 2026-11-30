@@ -6,6 +6,10 @@ Adjust a running pace or a race goal time for heat and humidity. Enter the tempe
 
 Part of the [AppADay portfolio](https://augustineiacopelli.github.io/appaday/).
 
+## Entering times on a phone
+
+Phone number pads have no colon key, so the pace and goal time fields add the colons as you type digits: 900 becomes 9:00, 1030 becomes 10:30, and 33000 becomes 3:30:00. Typing the colons yourself works too.
+
 ## Current conditions
 
 Tap **Use my location** and the app asks the browser for your position, then fills in the current temperature and dew point from [Open-Meteo](https://open-meteo.com/), a free weather API that needs no key. Coordinates are rounded to two decimals (about a kilometer) before they are sent, and nothing else leaves the device. If location is denied or the service cannot be reached, the app says so and you can enter conditions by hand.

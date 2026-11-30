@@ -278,7 +278,7 @@ select{width:100%;min-height:48px;padding:0 0.8rem;border-radius:0.6rem;border:1
   </main>
 
   <footer>
-    <span>AppADay 207 &middot; Dew Point Pace Adjuster</span>
+    <span>AppADay 207 &middot; Dew Point Pace Adjuster &middot; build 3</span>
     <a href="https://augustineiacopelli.github.io/appaday/">More apps in the AppADay portfolio</a>
   </footer>
 </div>
@@ -864,15 +864,23 @@ const DewCalc = Object.freeze((function () {
     if (d.length <= 4) return d.slice(0, -2) + ':' + d.slice(-2);
     return d.slice(0, -4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2);
   }
-  document.querySelectorAll('[data-bind]').forEach(function (inp) {
-    inp.addEventListener('input', function () {
-      var k = inp.getAttribute('data-bind');
-      if (k === 'pace' || k === 'goal') {
-        var f = autoColon(inp.value, k === 'pace' ? 4 : 6);
-        if (f !== inp.value) inp.value = f;
+  function onField(inp, ev) {
+    var k = inp.getAttribute('data-bind');
+    if ((k === 'pace' || k === 'goal') && !(ev && ev.isComposing)) {
+      var f = autoColon(inp.value, k === 'pace' ? 4 : 6);
+      if (f !== inp.value) {
+        inp.value = f;
+        try { inp.setSelectionRange(f.length, f.length); } catch (e) { /* ignore */ }
       }
-      S[k] = inp.value; render();
-    });
+    }
+    S[k] = inp.value; render();
+  }
+  document.querySelectorAll('[data-bind]').forEach(function (inp) {
+    inp.addEventListener('input', function (ev) { onField(inp, ev); });
+    // Some Android keyboards compose digits; format again when composing ends and on blur.
+    inp.addEventListener('compositionend', function () { onField(inp, null); });
+    inp.addEventListener('change', function () { onField(inp, null); });
+    inp.addEventListener('blur', function () { onField(inp, null); });
   });
   document.querySelectorAll('[data-tab]').forEach(function (b) {
     b.addEventListener('keydown', function (e) {

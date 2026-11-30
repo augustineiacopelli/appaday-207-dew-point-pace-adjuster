@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="https://augustineiacopelli.github.io/appaday/icons/207.png">
+<meta name="apple-mobile-web-app-title" content="Dew Pace">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="https://augustineiacopelli.github.io/appaday/manifests/207.webmanifest">
+<script src="https://augustineiacopelli.github.io/appaday/save.js" defer></script>
+<title>Dew Point Pace | AppADay 207</title>
+<meta name="description" content="Adjust running pace and race goal times for heat and dew point using the Hadley, TrainingPeaks, RunnersConnect and linear models.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#141016; --panel:#1E1820; --panel2:#281F2B; --line:#3B2F3F;
+  --text:#F5EDF0; --muted:#BCADB4; --accent:#D14D72; --accent2:#F28DA9;
+  --ok:#7FD3A0; --warn:#F2B84B; --stop:#FF7B7B;
+  --r:clamp(0.75rem,2vw,1rem);
+  --fs:clamp(0.95rem,0.9rem + 0.3vw,1.05rem);
+  --head:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;background:radial-gradient(120% 60% at 50% -10%,#3A1726 0%,var(--bg) 55%) fixed,var(--bg);color:var(--text);font-family:var(--body);font-size:var(--fs);line-height:1.45}
+.shell{min-height:100dvh;display:flex;flex-direction:column;padding:max(0.75rem,env(safe-area-inset-top)) clamp(0.75rem,3vw,2rem) max(0.75rem,env(safe-area-inset-bottom))}
+a{color:var(--accent2)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+
+/* header */
+.top{display:flex;align-items:center;gap:0.75rem;padding:0.25rem 0 0.75rem}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 0.9rem;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:0.85em;font-weight:600;color:var(--muted);background:var(--panel)}
+.back:hover{color:var(--text);border-color:var(--accent)}
+.brand{flex:1;min-width:0;text-align:center}
+.brand .day{display:block;font-size:0.72em;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent2);font-weight:700}
+.brand h1{margin:0;font-family:var(--head);font-weight:700;font-size:clamp(1.6rem,1.2rem + 2vw,2.4rem);line-height:1;letter-spacing:0.01em}
+.icon-btn{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--panel)}
+.icon-btn:hover{border-color:var(--accent)}
+.icon-btn svg{width:22px;height:22px}
+
+/* tabs */
+.tabs{display:flex;gap:0.25rem;padding:0.25rem;background:var(--panel);border:1px solid var(--line);border-radius:999px;margin:0 auto 1rem;width:min(26rem,100%)}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--accent);color:#fff}
+
+/* layout */
+.grid{flex:1;display:grid;gap:1rem;grid-template-columns:1fr;align-items:start;width:100%}
+@media (min-width:900px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.col{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:clamp(0.9rem,2.5vw,1.25rem)}
+.card h2{margin:0 0 0.75rem;font-family:var(--head);font-weight:600;font-size:1.15em;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent2);display:flex;align-items:center;gap:0.5rem}
+.card h2 .num{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--accent);color:#fff;font-size:0.8em;letter-spacing:0}
+[hidden]{display:none !important}
+
+/* fields */
+.field{display:flex;flex-direction:column;gap:0.35rem;margin-bottom:0.85rem}
+.field:last-child{margin-bottom:0}
+.field label,.lbl{font-size:0.85em;font-weight:600;color:var(--muted)}
+.inwrap{position:relative;display:flex;align-items:center}
+.inwrap input{width:100%;min-height:48px;padding:0 3.2rem 0 0.9rem;border-radius:0.6rem;border:1px solid var(--line);background:#120E14;font-size:1.15em;font-weight:600;font-variant-numeric:tabular-nums}
+.inwrap input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(209,77,114,0.35)}
+.inwrap .suf{position:absolute;right:0.9rem;color:var(--muted);font-weight:600;pointer-events:none}
+.field.bad input{border-color:var(--stop)}
+.err{margin:0;color:var(--stop);font-size:0.85em;min-height:0}
+.err:empty{display:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
+.seg{display:flex;flex-wrap:wrap;gap:0.35rem;padding:0.25rem;border-radius:0.75rem;background:#120E14;border:1px solid var(--line)}
+.seg button{flex:1 1 auto;min-height:44px;min-width:44px;padding:0 0.8rem;border:0;border-radius:0.55rem;background:transparent;color:var(--muted);font-weight:600;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.readout{margin-top:0.25rem;padding:0.7rem 0.85rem;border-radius:0.6rem;background:rgba(209,77,114,0.1);border:1px dashed rgba(242,141,169,0.45);display:flex;flex-wrap:wrap;gap:0.25rem 1rem;font-size:0.92em}
+.readout b{font-variant-numeric:tabular-nums;color:var(--text)}
+.readout span{color:var(--muted)}
+
+/* methods */
+.methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.5rem}
+.methods button{min-height:56px;padding:0.5rem 0.75rem;border-radius:0.65rem;border:1px solid var(--line);background:#120E14;text-align:left;display:flex;flex-direction:column;justify-content:center}
+.methods button b{font-size:0.98em}
+.methods button small{color:var(--muted);font-size:0.78em}
+.methods button[aria-pressed="true"]{border-color:var(--accent);background:rgba(209,77,114,0.16);box-shadow:inset 0 0 0 1px var(--accent)}
+.methods button.all{grid-column:1/-1}
+
+/* result */
+.res-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.5rem 1.25rem}
+.big{font-family:var(--head);font-weight:700;font-size:clamp(3rem,2rem + 6vw,4.75rem);line-height:0.9;font-variant-numeric:tabular-nums;letter-spacing:0.01em}
+.big small{font-size:0.38em;color:var(--muted);font-weight:600;margin-left:0.15em}
+.big.dim{color:var(--muted)}
+.res-meta{display:flex;flex-direction:column;gap:0.2rem;padding-bottom:0.35rem}
+.res-meta .range{font-size:1.1em;font-weight:600;font-variant-numeric:tabular-nums}
+.res-meta .pct{color:var(--accent2);font-weight:600;font-variant-numeric:tabular-nums}
+.cap{font-size:0.78em;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 0.2rem}
+.banner{display:flex;gap:0.65rem;align-items:flex-start;margin:1rem 0 0;padding:0.8rem 0.9rem;border-radius:0.65rem;border:1px solid;font-weight:500}
+.banner .dot{flex:0 0 0.75rem;height:0.75rem;border-radius:50%;margin-top:0.35em}
+.banner.ok{border-color:rgba(127,211,160,0.5);background:rgba(127,211,160,0.08)}
+.banner.ok .dot{background:var(--ok)}
+.banner.warn{border-color:rgba(242,184,75,0.6);background:rgba(242,184,75,0.1)}
+.banner.warn .dot{background:var(--warn)}
+.banner.stop{border-color:rgba(255,123,123,0.65);background:rgba(255,123,123,0.12)}
+.banner.stop .dot{background:var(--stop)}
+.banner strong{display:block}
+.src{margin:0.85rem 0 0;font-size:0.85em;color:var(--muted)}
+.src b{color:var(--text);font-weight:600}
+.foot-note{margin:0.5rem 0 0;font-size:0.82em;color:var(--muted);padding-left:0.75rem;border-left:2px solid var(--accent)}
+.disc{margin:0.85rem 0 0;font-size:0.8em;color:var(--muted)}
+.withheld{font-family:var(--head);font-size:clamp(1.8rem,1.4rem + 2vw,2.4rem);font-weight:700;color:var(--stop);line-height:1.05}
+
+/* tables */
+.tbl-wrap{margin-top:1rem;border:1px solid var(--line);border-radius:0.65rem;overflow:auto;max-height:22rem}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:0.92em}
+th,td{padding:0.55rem 0.7rem;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel2);font-size:0.78em;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+td .sub{display:block;font-size:0.82em;color:var(--muted)}
+.chip{display:inline-block;padding:0.1rem 0.55rem;border-radius:999px;font-size:0.78em;font-weight:700}
+.chip.ok{background:rgba(127,211,160,0.15);color:var(--ok)}
+.chip.warn{background:rgba(242,184,75,0.15);color:var(--warn)}
+.chip.stop{background:rgba(255,123,123,0.15);color:var(--stop)}
+.sw{display:inline-block;width:0.7rem;height:0.7rem;border-radius:2px;margin-right:0.45rem;vertical-align:middle}
+
+/* chart */
+.chart svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;margin-top:0.6rem;font-size:0.82em;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center}
+.hatch-sw{background:repeating-linear-gradient(45deg,rgba(255,123,123,0.65) 0 2px,transparent 2px 5px);border:1px solid rgba(255,123,123,0.6)}
+
+/* footer */
+footer{margin-top:1.25rem;padding:1rem 0 0.25rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:0.5rem 1rem;justify-content:space-between;align-items:center;font-size:0.85em;color:var(--muted)}
+footer a{display:inline-flex;align-items:center;min-height:44px}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:1rem;background:rgba(8,5,9,0.72);backdrop-filter:blur(4px)}
+.sheet{width:min(30rem,100%);max-height:90dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1.25rem}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.sheet-head h2{margin:0;font-family:var(--head);font-size:1.5em;letter-spacing:0.04em}
+select{width:100%;min-height:48px;padding:0 0.8rem;border-radius:0.6rem;border:1px solid var(--line);background:#120E14}
+.btn{min-height:44px;padding:0 1.1rem;border-radius:0.6rem;border:1px solid var(--line);background:var(--panel2);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{border-color:rgba(255,123,123,0.6);color:var(--stop);background:transparent}
+.btn.danger.solid{background:#B33A3A;border-color:#B33A3A;color:#fff}
+.confirm-box{margin-top:0.75rem;padding:0.85rem;border-radius:0.6rem;border:1px solid rgba(255,123,123,0.5);background:rgba(255,123,123,0.08)}
+.confirm-box p{margin:0 0 0.6rem}
+.btn-row{display:flex;flex-wrap:wrap;gap:0.5rem}
+.hr{height:1px;background:var(--line);margin:1rem 0}
+.toast{margin:0.6rem 0 0;color:var(--ok);font-size:0.88em}
+.toast:empty{display:none}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <a class="back" href="https://augustineiacopelli.github.io/appaday/" aria-label="Back to the AppADay portfolio">&larr; AppADay</a>
+    <div class="brand"><span class="day">Day 207</span><h1>Dew Point Pace</h1></div>
+    <button class="icon-btn" id="gear" type="button" aria-label="Open settings" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Mode">
+    <button type="button" role="tab" id="tab-training" data-tab="training" aria-selected="true">Training</button>
+    <button type="button" role="tab" id="tab-race" data-tab="race" aria-selected="false">Race</button>
+  </div>
+
+  <main class="grid">
+    <section class="col" aria-label="Inputs">
+      <div class="card">
+        <h2><span class="num">1</span>Conditions</h2>
+        <div class="field" id="f-temp">
+          <label for="in-temp">Temperature</label>
+          <div class="inwrap"><input id="in-temp" data-bind="temp" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="suf">&deg;F</span></div>
+          <p class="err" id="e-temp" role="alert"></p>
+        </div>
+        <div class="field">
+          <span class="lbl" id="lbl-hmode">Moisture reading</span>
+          <div class="seg" role="group" aria-labelledby="lbl-hmode">
+            <button type="button" data-set="hmode" data-val="dew" aria-pressed="true">Dew point</button>
+            <button type="button" data-set="hmode" data-val="rh" aria-pressed="false">Humidity</button>
+          </div>
+        </div>
+        <div class="field" id="f-dew">
+          <label for="in-dew">Dew point</label>
+          <div class="inwrap"><input id="in-dew" data-bind="dew" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="suf">&deg;F</span></div>
+          <p class="err" id="e-dew" role="alert"></p>
+        </div>
+        <div class="field" id="f-rh" hidden>
+          <label for="in-rh">Relative humidity</label>
+          <div class="inwrap"><input id="in-rh" data-bind="rh" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="suf">%</span></div>
+          <p class="err" id="e-rh" role="alert"></p>
+        </div>
+        <div class="readout" id="readout" aria-live="polite"></div>
+      </div>
+
+      <div class="card" id="card-pace">
+        <h2><span class="num">2</span>Pace</h2>
+        <div class="field" id="f-pace">
+          <label for="in-pace">Base pace (m:ss)</label>
+          <div class="inwrap"><input id="in-pace" data-bind="pace" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="9:00"><span class="suf unit-suf">/mi</span></div>
+          <p class="err" id="e-pace" role="alert"></p>
+        </div>
+        <div class="field">
+          <span class="lbl" id="lbl-unit1">Unit</span>
+          <div class="seg" role="group" aria-labelledby="lbl-unit1">
+            <button type="button" data-set="unit" data-val="mi" aria-pressed="true">Per mile</button>
+            <button type="button" data-set="unit" data-val="km" aria-pressed="false">Per km</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="card-race" hidden>
+        <h2><span class="num">2</span>Race</h2>
+        <div class="field" id="f-goal">
+          <label for="in-goal">Goal time (h:mm:ss)</label>
+          <div class="inwrap"><input id="in-goal" data-bind="goal" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="3:30:00"></div>
+          <p class="err" id="e-goal" role="alert"></p>
+        </div>
+        <div class="field">
+          <span class="lbl" id="lbl-dist">Distance</span>
+          <div class="seg" role="group" aria-labelledby="lbl-dist">
+            <button type="button" data-set="dist" data-val="5k" aria-pressed="false">5K</button>
+            <button type="button" data-set="dist" data-val="10k" aria-pressed="false">10K</button>
+            <button type="button" data-set="dist" data-val="half" aria-pressed="false">Half</button>
+            <button type="button" data-set="dist" data-val="marathon" aria-pressed="true">Marathon</button>
+            <button type="button" data-set="dist" data-val="custom" aria-pressed="false">Custom</button>
+          </div>
+        </div>
+        <div class="field" id="f-custom" hidden>
+          <label for="in-custom">Custom distance</label>
+          <div class="inwrap"><input id="in-custom" data-bind="custom" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="8"><span class="suf unit-word">mi</span></div>
+          <p class="err" id="e-custom" role="alert"></p>
+        </div>
+        <div class="field">
+          <span class="lbl" id="lbl-unit2">Splits</span>
+          <div class="seg" role="group" aria-labelledby="lbl-unit2">
+            <button type="button" data-set="unit" data-val="mi" aria-pressed="true">Miles</button>
+            <button type="button" data-set="unit" data-val="km" aria-pressed="false">Kilometers</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">3</span>Method</h2>
+        <div class="methods" role="group" aria-label="Adjustment method">
+          <button type="button" data-set="method" data-val="hadley" aria-pressed="true"><b>Hadley</b><small>Temp + dew point</small></button>
+          <button type="button" data-set="method" data-val="trainingpeaks" aria-pressed="false"><b>TrainingPeaks</b><small>Temp + dew point</small></button>
+          <button type="button" data-set="method" data-val="runnersconnect" aria-pressed="false"><b>RunnersConnect</b><small>Dew point only</small></button>
+          <button type="button" data-set="method" data-val="linear" aria-pressed="false"><b>Linear</b><small>Above 60&deg;F dew point</small></button>
+          <button type="button" class="all" data-set="method" data-val="compare" aria-pressed="false"><b>Compare All</b><small>All four side by side</small></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="col" aria-label="Results">
+      <div class="card" id="result" aria-live="polite"></div>
+      <div class="card chart">
+        <h2 id="chart-title">Pace by dew point</h2>
+        <div id="chart"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>AppADay 207 &middot; Dew Point Pace Adjuster</span>
+    <a href="https://augustineiacopelli.github.io/appaday/">More apps in the AppADay portfolio</a>
+  </footer>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="set-title">
+    <div class="sheet-head">
+      <h2 id="set-title">Settings</h2>
+      <button class="icon-btn" id="close" type="button" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label for="set-method">Default method</label>
+      <select id="set-method">
+        <option value="hadley">Hadley</option>
+        <option value="trainingpeaks">TrainingPeaks</option>
+        <option value="runnersconnect">RunnersConnect</option>
+        <option value="linear">Linear</option>
+        <option value="compare">Compare All</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="set-unit">Default unit</label>
+      <select id="set-unit">
+        <option value="mi">Miles</option>
+        <option value="km">Kilometers</option>
+      </select>
+    </div>
+    <div class="btn-row"><button class="btn primary" id="apply-def" type="button">Use defaults now</button></div>
+    <p class="toast" id="set-toast" aria-live="polite"></p>
+    <div class="hr"></div>
+    <button class="btn danger" id="reset" type="button">Reset everything</button>
+    <div class="confirm-box" id="confirm-box" hidden>
+      <p>This clears your saved conditions, paces and defaults. Reset now?</p>
+      <div class="btn-row">
+        <button class="btn" id="reset-no" type="button">Cancel</button>
+        <button class="btn danger solid" id="reset-yes" type="button">Yes, reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* CALC-START */
+const DewCalc = Object.freeze((function () {
+  'use strict';
+  var KM = 1.609344;
+  var MAG_B = 17.62, MAG_C = 243.12;
+
+  var METHODS = {
+    hadley: {
+      name: 'Hadley', basis: 'sum',
+      source: 'Mark Hadley heat chart (temperature plus dew point)',
+      bands: [
+        { at: 101, lo: 0, hi: 0.5 },
+        { at: 111, lo: 0.5, hi: 1 },
+        { at: 121, lo: 1, hi: 2 },
+        { at: 131, lo: 2, hi: 3 },
+        { at: 141, lo: 3, hi: 4.5 },
+        { at: 151, lo: 4.5, hi: 6 },
+        { at: 161, lo: 6, hi: 8 },
+        { at: 171, lo: 8, hi: 10 },
+        { at: 181, withhold: true, msg: 'Hard running is not recommended at a temperature plus dew point above 180. Run easy or move indoors.' }
+      ]
+    },
+    trainingpeaks: {
+      name: 'TrainingPeaks', basis: 'sum',
+      source: 'TrainingPeaks heat and humidity guidance (temperature plus dew point)',
+      bands: [
+        { at: 130, lo: 2, hi: 3 },
+        { at: 150, lo: 3, hi: 5 },
+        { at: 165, lo: 5, hi: 8 },
+        { at: 180, lo: 8, hi: 10, adv: 'danger', msg: 'Danger zone. Expect heat illness risk; shorten the run or skip hard efforts.' }
+      ]
+    },
+    runnersconnect: {
+      name: 'RunnersConnect', basis: 'dew',
+      source: 'RunnersConnect dew point chart (dew point only)',
+      bands: [
+        { at: 55, lo: 1, hi: 2 },
+        { at: 60, lo: 2, hi: 3 },
+        { at: 65, lo: 3, hi: 5 },
+        { at: 70, lo: 5, hi: 8, adv: 'effort', msg: 'Run by effort, not pace. Treat these numbers as a ceiling.' },
+        { at: 75, lo: 12, hi: 15, adv: 'skip', msg: 'Skip hard workouts today. Keep it easy and short.' },
+        { at: 80, withhold: true, msg: 'Pace targets are withheld at a dew point of 80 or higher. Hard running is not recommended.' }
+      ]
+    },
+    linear: {
+      name: 'Linear', basis: 'dew',
+      source: 'Linear model: 0.025 min (1.5 s) per mile for each degree of dew point above 60',
+      bands: []
+    }
+  };
+
+  function fToC(f) { return (f - 32) * 5 / 9; }
+  function cToF(c) { return c * 9 / 5 + 32; }
+  function rhToDewF(tempF, rh) {
+    var t = fToC(tempF);
+    var g = Math.log(rh / 100) + (MAG_B * t) / (MAG_C + t);
+    return cToF((MAG_C * g) / (MAG_B - g));
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function parsePace(str) {
+    if (typeof str !== 'string') return null;
+    var m = /^\s*(\d{1,2}):([0-5]\d)\s*$/.exec(str);
+    if (!m) return null;
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  }
+  function formatPace(sec) {
+    if (typeof sec !== 'number' || !isFinite(sec) || sec < 0) return '--';
+    var s = Math.round(sec);
+    return Math.floor(s / 60) + ':' + pad(s % 60);
+  }
+  function parseTime(str) {
+    if (typeof str !== 'string') return null;
+    var m = /^\s*(\d{1,2}):([0-5]\d)(?::([0-5]\d))?\s*$/.exec(str);
+    if (!m) return null;
+    var v = m[3] !== undefined
+      ? parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10)
+      : parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    return v > 0 ? v : null;
+  }
+  function formatTime(sec) {
+    if (typeof sec !== 'number' || !isFinite(sec) || sec < 0) return '--';
+    var s = Math.round(sec), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h > 0 ? h + ':' + pad(m) + ':' + pad(r) : m + ':' + pad(r);
+  }
+  function convertPace(sec, from, to) {
+    if (from === to) return sec;
+    return from === 'mi' ? sec / KM : sec * KM;
+  }
+
+  function lookup(method, tempF, dewF) {
+    var m = METHODS[method];
+    if (!m) throw new Error('Unknown method: ' + method);
+    var dp = Math.round(dewF);
+    var value = m.basis === 'sum' ? tempF + dp : dp;
+    var band = null, idx = -1, i;
+    for (i = 0; i < m.bands.length; i++) {
+      if (value >= m.bands[i].at) { band = m.bands[i]; idx = i; }
+    }
+    var state = 'pace';
+    if (band && band.withhold) state = 'withheld';
+    else if (band && band.adv) state = 'advisory';
+    return {
+      method: method, name: m.name, basis: m.basis, source: m.source,
+      dew: dp, value: value, index: idx,
+      lo: band && !band.withhold ? band.lo : 0,
+      hi: band && !band.withhold ? band.hi : 0,
+      state: state,
+      advisory: band && band.adv ? band.adv : null,
+      message: band && band.msg ? band.msg : null,
+      edge: band ? value === band.at : false
+    };
+  }
+
+  function adjustPace(method, tempF, dewF, baseSec, unit) {
+    var L = lookup(method, tempF, dewF);
+    var out = {
+      method: method, name: L.name, source: L.source, dew: L.dew, value: L.value,
+      state: L.state, advisory: L.advisory, message: L.message, edge: L.edge,
+      base: baseSec, unit: unit === 'km' ? 'km' : 'mi',
+      low: null, high: null, mid: null, pctLow: 0, pctHigh: 0, pctMid: 0, single: false
+    };
+    if (method === 'linear') {
+      var pen = Math.max(0, L.dew - 60) * 0.025 * 60;
+      if (out.unit === 'km') pen = pen / KM;
+      var p = baseSec > 0 ? pen / baseSec * 100 : 0;
+      out.low = out.high = out.mid = baseSec + pen;
+      out.pctLow = out.pctHigh = out.pctMid = p;
+      out.penalty = pen;
+      out.single = true;
+      return out;
+    }
+    if (L.state === 'withheld') return out;
+    out.low = baseSec * (1 + L.lo / 100);
+    out.high = baseSec * (1 + L.hi / 100);
+    out.mid = (out.low + out.high) / 2;
+    out.pctLow = L.lo; out.pctHigh = L.hi; out.pctMid = (L.lo + L.hi) / 2;
+    return out;
+  }
+
+  function adjustRace(method, tempF, dewF, goalSec, distance, unit) {
+    var base = goalSec / distance;
+    var r = adjustPace(method, tempF, dewF, base, unit);
+    r.goal = goalSec; r.distance = distance;
+    r.finishLow = r.finishHigh = r.finishMid = null;
+    r.splits = [];
+    if (r.state === 'withheld') return r;
+    r.finishLow = r.low * distance;
+    r.finishHigh = r.high * distance;
+    r.finishMid = r.mid * distance;
+    var n = Math.ceil(distance - 1e-9), cum = 0, i, d, sec;
+    for (i = 1; i <= n; i++) {
+      d = i < n ? 1 : distance - (n - 1);
+      sec = r.mid * d;
+      cum += sec;
+      r.splits.push({ n: i, dist: d, sec: sec, cum: cum, prorated: d < 0.999999 });
+    }
+    return r;
+  }
+
+  return {
+    KM: KM, METHODS: METHODS,
+    fToC: fToC, cToF: cToF, rhToDewF: rhToDewF,
+    parsePace: parsePace, formatPace: formatPace, parseTime: parseTime, formatTime: formatTime,
+    convertPace: convertPace, lookup: lookup, adjustPace: adjustPace, adjustRace: adjustRace
+  };
+})());
+/* CALC-END */
+
+(function () {
+  'use strict';
+  var KEY = 'appaday-207-dewpace';
+  var DEG = '\u00B0';
+  var KM = DewCalc.KM;
+  var DISTS = { '5k': 5 / KM, '10k': 10 / KM, half: 21.0975 / KM, marathon: 42.195 / KM };
+  var DIST_NAMES = { '5k': '5K', '10k': '10K', half: 'Half marathon', marathon: 'Marathon', custom: 'Custom' };
+  var ORDER = ['hadley', 'trainingpeaks', 'runnersconnect', 'linear'];
+  var COLORS = { hadley: '#F28DA9', trainingpeaks: '#86B8F2', runnersconnect: '#F2B84B', linear: '#7FD3A0' };
+  var DEF = {
+    tab: 'training', temp: '85', hmode: 'dew', dew: '70', rh: '50', pace: '9:00', unit: 'mi',
+    method: 'hadley', goal: '3:30:00', dist: 'marathon', custom: '', defMethod: 'hadley', defUnit: 'mi'
+  };
+  var S = load();
+
+  function $(id) { return document.getElementById(id); }
+  function load() {
+    var s = {}, k;
+    for (k in DEF) s[k] = DEF[k];
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        for (k in o) {
+          if (Object.prototype.hasOwnProperty.call(DEF, k) && typeof o[k] === 'string') s[k] = o[k];
+        }
+      } else {
+        s.method = s.defMethod; s.unit = s.defUnit;
+      }
+    } catch (e) { /* storage unavailable */ }
+    return s;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function num(v) { if (typeof v !== 'string' || !/^\s*-?\d+(\.\d+)?\s*$/.test(v)) return NaN; return parseFloat(v); }
+  function fmt1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function pctStr(a, b) { return a === b ? '+' + fmt1(a) + '%' : '+' + fmt1(a) + '% to +' + fmt1(b) + '%'; }
+  function uLabel() { return S.unit === 'km' ? '/km' : '/mi'; }
+
+  /* ---------- validation ---------- */
+  function validate() {
+    var e = {}, v = { ok: false };
+    var t = num(S.temp);
+    if (!isFinite(t)) e.temp = 'Enter a temperature, like 85.';
+    else if (t < 32 || t > 120) e.temp = 'Temperature must be 32 to 120' + DEG + 'F.';
+    else v.temp = t;
+
+    if (S.hmode === 'dew') {
+      var d = num(S.dew);
+      if (!isFinite(d)) e.dew = 'Enter a dew point, like 65.';
+      else if (d < -40) e.dew = 'Dew point looks too low.';
+      else if (v.temp !== undefined && d > v.temp) e.dew = 'Dew point cannot be higher than the temperature.';
+      else v.dew = d;
+    } else {
+      var h = num(S.rh);
+      if (!isFinite(h)) e.rh = 'Enter humidity as a percent, like 60.';
+      else if (h < 1 || h > 100) e.rh = 'Humidity must be 1 to 100%.';
+      else if (v.temp !== undefined) v.dew = DewCalc.rhToDewF(v.temp, h);
+    }
+
+    if (S.tab === 'training') {
+      var p = DewCalc.parsePace(S.pace);
+      if (p === null) e.pace = 'Use m:ss, like 9:00.';
+      else if (p < 180 || p > 1200) e.pace = 'Base pace must be 3:00 to 20:00.';
+      else v.base = p;
+    } else {
+      var g = DewCalc.parseTime(S.goal);
+      var dist = null;
+      if (S.dist === 'custom') {
+        var c = num(S.custom);
+        if (!isFinite(c) || c <= 0) e.custom = 'Enter a distance greater than 0.';
+        else if (c > 200) e.custom = 'Distance must be 200 or less.';
+        else dist = c;
+      } else {
+        dist = DISTS[S.dist] * (S.unit === 'km' ? KM : 1);
+      }
+      if (g === null) e.goal = 'Use h:mm:ss or mm:ss, like 3:30:00.';
+      else if (dist !== null) {
+        var ip = g / dist;
+        if (ip < 180 || ip > 1200) e.goal = 'That is ' + DewCalc.formatPace(ip) + uLabel() + '. Goal pace must be 3:00 to 20:00.';
+        else { v.goal = g; v.dist = dist; }
+      }
+    }
+    v.errs = e;
+    v.ok = Object.keys(e).length === 0 && v.temp !== undefined && v.dew !== undefined;
+    return v;
+  }
+
+  function showErrs(e) {
+    ['temp', 'dew', 'rh', 'pace', 'goal', 'custom'].forEach(function (k) {
+      var el = $('e-' + k), f = $('f-' + k);
+      if (el) el.textContent = e[k] || '';
+      if (f) f.classList.toggle('bad', !!e[k]);
+    });
+  }
+
+  /* ---------- sync controls ---------- */
+  function syncControls() {
+    document.querySelectorAll('[data-tab]').forEach(function (b) {
+      b.setAttribute('aria-selected', b.getAttribute('data-tab') === S.tab ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-set]').forEach(function (b) {
+      b.setAttribute('aria-pressed', S[b.getAttribute('data-set')] === b.getAttribute('data-val') ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-bind]').forEach(function (i) {
+      var k = i.getAttribute('data-bind');
+      if (document.activeElement !== i && i.value !== S[k]) i.value = S[k];
+    });
+    $('f-dew').hidden = S.hmode !== 'dew';
+    $('f-rh').hidden = S.hmode !== 'rh';
+    $('card-pace').hidden = S.tab !== 'training';
+    $('card-race').hidden = S.tab !== 'race';
+    $('f-custom').hidden = S.dist !== 'custom';
+    document.querySelectorAll('.unit-suf').forEach(function (s) { s.textContent = uLabel(); });
+    document.querySelectorAll('.unit-word').forEach(function (s) { s.textContent = S.unit; });
+  }
+
+  function readout(v) {
+    var el = $('readout');
+    if (v.dew === undefined || v.temp === undefined) { el.innerHTML = '<span>Enter conditions to see the dew point.</span>'; return; }
+    var dp = Math.round(v.dew);
+    var html = '';
+    if (S.hmode === 'rh') html += '<span>Dew point <b>' + fmt1(v.dew) + DEG + 'F</b> (uses ' + dp + ')</span>';
+    else html += '<span>Dew point <b>' + dp + DEG + 'F</b></span>';
+    html += '<span>Temp + dew point <b>' + fmt1(v.temp + dp).replace(/\.0$/, '') + '</b></span>';
+    var feel = dp < 55 ? 'Comfortable' : dp < 60 ? 'Noticeable' : dp < 65 ? 'Sticky' : dp < 70 ? 'Muggy' : dp < 75 ? 'Oppressive' : 'Dangerous';
+    html += '<span>Feels <b>' + feel + '</b></span>';
+    el.innerHTML = html;
+  }
+
+  /* ---------- result ---------- */
+  function bannerHtml(cls, title, text) {
+    return '<div class="banner ' + cls + '"><span class="dot" aria-hidden="true"></span><div><strong>' + esc(title) + '</strong>' + (text ? esc(text) : '') + '</div></div>';
+  }
+  function stateBanner(r) {
+    if (r.state === 'withheld') return bannerHtml('stop', 'Pace withheld for safety.', r.message);
+    if (r.state === 'advisory') return bannerHtml('warn', r.advisory === 'danger' ? 'Danger advisory.' : r.advisory === 'skip' ? 'Skip hard workouts.' : 'Run by effort.', r.message);
+    if (r.pctHigh === 0) return bannerHtml('ok', 'No heat adjustment needed.', ' Conditions are below this method\'s first band.');
+    return bannerHtml('ok', 'Pace targets apply.', ' Adjust within the range and let effort guide you.');
+  }
+  function chipFor(r) {
+    if (r.state === 'withheld') return '<span class="chip stop">Withheld</span>';
+    if (r.state === 'advisory') return '<span class="chip warn">Advisory</span>';
+    return '<span class="chip ok">Pace</span>';
+  }
+  function footNotes(method) {
+    var h = '';
+    if (method === 'trainingpeaks' || method === 'runnersconnect') {
+      h += '<p class="foot-note">Edge values: the published table repeats each boundary number in two rows. A reading exactly on a boundary uses the higher band.</p>';
+    }
+    return h;
+  }
+  var DISCLAIMER = '<p class="disc">Estimates only, not medical advice. Heat tolerance varies with fitness, acclimation, sun, wind and hydration. Slow down or stop if you feel dizzy, confused, chilled or stop sweating.</p>';
+
+  function renderResult(v) {
+    var el = $('result');
+    if (!v.ok) {
+      el.innerHTML = '<p class="cap">Result</p><div class="big dim">--</div>' +
+        bannerHtml('warn', 'Check the highlighted fields.', ' Fix the inputs above to see your adjusted ' + (S.tab === 'race' ? 'finish.' : 'pace.')) + DISCLAIMER;
+      return;
+    }
+    if (S.method === 'compare') { el.innerHTML = compareHtml(v); return; }
+    var h;
+    if (S.tab === 'training') {
+      var r = DewCalc.adjustPace(S.method, v.temp, v.dew, v.base, S.unit);
+      h = '<p class="cap">Adjusted pace &middot; ' + esc(r.name) + '</p>';
+      if (r.state === 'withheld') {
+        h += '<div class="withheld">No pace target</div>';
+      } else {
+        h += '<div class="res-top"><div class="big">' + DewCalc.formatPace(r.mid) + '<small>' + uLabel() + '</small></div><div class="res-meta">' +
+          (r.single ? '<span class="range">Single value</span>' : '<span class="range">' + DewCalc.formatPace(r.low) + ' to ' + DewCalc.formatPace(r.high) + uLabel() + '</span>') +
+          '<span class="pct">' + pctStr(r.pctLow, r.pctHigh) + ' vs ' + DewCalc.formatPace(v.base) + '</span></div></div>';
+      }
+      h += stateBanner(r);
+      h += '<p class="src">Source: <b>' + esc(r.source) + '</b>' + (r.single || r.state === 'withheld' ? '' : '. Midpoint shown; the range is the published band.') + '</p>';
+      h += footNotes(S.method) + DISCLAIMER;
+    } else {
+      var q = DewCalc.adjustRace(S.method, v.temp, v.dew, v.goal, v.dist, S.unit);
+      var dn = S.dist === 'custom' ? fmt1(v.dist).replace(/\.0$/, '') + ' ' + S.unit : DIST_NAMES[S.dist];
+      h = '<p class="cap">Adjusted finish &middot; ' + esc(dn) + ' &middot; ' + esc(q.name) + '</p>';
+      if (q.state === 'withheld') {
+        h += '<div class="withheld">No finish target</div>';
+      } else {
+        h += '<div class="res-top"><div class="big">' + DewCalc.formatTime(q.finishMid) + '</div><div class="res-meta">' +
+          (q.single ? '<span class="range">Single value</span>' : '<span class="range">' + DewCalc.formatTime(q.finishLow) + ' to ' + DewCalc.formatTime(q.finishHigh) + '</span>') +
+          '<span class="pct">' + pctStr(q.pctLow, q.pctHigh) + ' vs ' + DewCalc.formatTime(v.goal) + ' (' + DewCalc.formatPace(q.mid) + uLabel() + ')</span></div></div>';
+      }
+      h += stateBanner(q);
+      if (q.splits.length) {
+        h += '<div class="tbl-wrap"><table><thead><tr><th>#</th><th class="num">Distance</th><th class="num">Split</th><th class="num">Elapsed</th></tr></thead><tbody>';
+        var cd = 0;
+        q.splits.forEach(function (s) {
+          cd += s.dist;
+          h += '<tr><td>' + s.n + (s.prorated ? ' <span class="chip ok">partial</span>' : '') + '</td><td class="num">' + (Math.round(cd * 100) / 100).toFixed(2) + ' ' + S.unit + '</td><td class="num">' + DewCalc.formatPace(s.sec) + '</td><td class="num">' + DewCalc.formatTime(s.cum) + '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+      }
+      h += '<p class="src">Source: <b>' + esc(q.source) + '</b>. Splits are even at the midpoint pace; the last split is prorated.</p>';
+      h += footNotes(S.method) + DISCLAIMER;
+    }
+    el.innerHTML = h;
+  }
+
+  function compareHtml(v) {
+    var race = S.tab === 'race';
+    var h = '<p class="cap">Compare all methods &middot; ' + (race ? 'finish time' : 'pace ' + uLabel()) + '</p>';
+    h += '<div class="tbl-wrap" style="max-height:none"><table><thead><tr><th>Method</th><th class="num">Midpoint and range</th><th>State</th></tr></thead><tbody>';
+    var notes = [];
+    ORDER.forEach(function (m) {
+      var r = race ? DewCalc.adjustRace(m, v.temp, v.dew, v.goal, v.dist, S.unit) : DewCalc.adjustPace(m, v.temp, v.dew, v.base, S.unit);
+      var f = race ? DewCalc.formatTime : DewCalc.formatPace;
+      var mid = race ? r.finishMid : r.mid, lo = race ? r.finishLow : r.low, hi = race ? r.finishHigh : r.high;
+      h += '<tr><td><span class="sw" style="background:' + COLORS[m] + '"></span>' + esc(r.name) + '</td>';
+      if (r.state === 'withheld') h += '<td class="num">--</td>';
+      else h += '<td class="num"><b>' + f(mid) + '</b><span class="sub">' + (r.single ? 'single value' : f(lo) + ' to ' + f(hi)) + '</span></td>';
+      h += '<td>' + chipFor(r) + '</td></tr>';
+      if (r.message) notes.push('<b>' + esc(r.name) + ':</b> ' + esc(r.message));
+    });
+    h += '</tbody></table></div>';
+    if (notes.length) h += bannerHtml('warn', 'Advisories', '') .replace('</strong></div>', '</strong>' + notes.join('<br>') + '</div>');
+    h += '<p class="src">Sources: <b>Hadley</b> and <b>TrainingPeaks</b> use temperature plus dew point; <b>RunnersConnect</b> and <b>Linear</b> use dew point only.' + (race ? ' Pick a single method to see splits.' : '') + '</p>';
+    h += '<p class="foot-note">Edge values: for TrainingPeaks and RunnersConnect, a reading exactly on a boundary uses the higher band.</p>';
+    return h + DISCLAIMER;
+  }
+
+  /* ---------- chart ---------- */
+  function renderChart(v) {
+    var box = $('chart'), leg = $('legend');
+    $('chart-title').textContent = S.tab === 'race' ? 'Goal pace by dew point' : 'Pace by dew point';
+    if (!v.ok) { box.innerHTML = '<p class="src">The chart appears once the inputs are valid.</p>'; leg.innerHTML = ''; return; }
+    var base = S.tab === 'race' ? v.goal / v.dist : v.base;
+    var xmin = 40, xmax = Math.max(Math.min(Math.round(v.temp), 85), 45);
+    var methods = S.method === 'compare' ? ORDER : [S.method];
+    var W = Math.round(Math.max(320, Math.min(720, box.clientWidth || 640))), H = Math.round(Math.max(240, Math.min(320, W * 0.55))), L = 46, R = 12, T = 14, B = 40;
+    var series = {}, ymax = base, d, m, i;
+    methods.forEach(function (mm) {
+      var pts = [];
+      for (d = xmin; d <= xmax; d++) {
+        var r = DewCalc.adjustPace(mm, v.temp, d, base, S.unit);
+        pts.push({ d: d, r: r });
+        if (r.high !== null && r.high > ymax) ymax = r.high;
+      }
+      series[mm] = pts;
+    });
+    if (ymax <= base * 1.01) ymax = base * 1.05;
+    ymax = ymax + (ymax - base) * 0.08;
+    var ymin = base - (ymax - base) * 0.04;
+    function X(dd) { return L + (Math.min(Math.max(dd, xmin), xmax) - xmin) / (xmax - xmin) * (W - L - R); }
+    function Y(s) { return T + (1 - (s - ymin) / (ymax - ymin)) * (H - T - B); }
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Adjusted pace from a 40 degree dew point to ' + xmax + ' degrees">';
+    s += '<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="rgba(255,123,123,0.08)"/><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,123,123,0.55)" stroke-width="2.5"/></pattern></defs>';
+    // grid y
+    for (i = 0; i <= 4; i++) {
+      var yv = base + (ymax - base) * i / 4, yy = Y(yv);
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="#3B2F3F" stroke-width="1"' + (i === 0 ? '' : ' stroke-dasharray="3 4"') + '/>';
+      s += '<text x="' + (L - 8) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" fill="#BCADB4" font-size="12" font-family="Inter,system-ui,sans-serif">' + DewCalc.formatPace(yv) + '</text>';
+    }
+    // grid x
+    var step = W < 480 ? 10 : 5;
+    for (d = Math.ceil(xmin / step) * step; d <= xmax; d += step) {
+      var xx = X(d);
+      s += '<line x1="' + xx.toFixed(1) + '" x2="' + xx.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#2C2330" stroke-width="1"/>';
+      s += '<text x="' + xx.toFixed(1) + '" y="' + (H - B + 17) + '" text-anchor="middle" fill="#BCADB4" font-size="12" font-family="Inter,system-ui,sans-serif">' + d + '</text>';
+    }
+    s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 4) + '" text-anchor="middle" fill="#BCADB4" font-size="12" font-family="Inter,system-ui,sans-serif">Dew point (' + DEG + 'F) at ' + fmt1(v.temp).replace(/\.0$/, '') + DEG + 'F</text>';
+
+    // withheld zones (union across shown methods)
+    var hatchStart = null, anyHatch = false;
+    function flushHatch(endD) {
+      if (hatchStart === null) return;
+      var x1 = X(hatchStart - 0.5), x2 = X(endD + 0.5);
+      s += '<rect x="' + x1.toFixed(1) + '" y="' + T + '" width="' + Math.max(1, x2 - x1).toFixed(1) + '" height="' + (H - T - B) + '" fill="url(#hatch)"/>';
+      hatchStart = null; anyHatch = true;
+    }
+    for (i = 0; i <= xmax - xmin; i++) {
+      var withheld = methods.some(function (mm) { return series[mm][i].r.state === 'withheld'; });
+      if (withheld && hatchStart === null) hatchStart = xmin + i;
+      if (!withheld) flushHatch(xmin + i - 1);
+    }
+    flushHatch(xmax);
+
+    // series
+    methods.forEach(function (mm) {
+      var pts = series[mm], col = COLORS[mm], single = S.method !== 'compare';
+      if (mm === 'linear') {
+        var lp = pts.map(function (p) { return X(p.d).toFixed(1) + ',' + Y(p.r.mid).toFixed(1); }).join(' ');
+        s += '<polyline points="' + lp + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linejoin="round"/>';
+        return;
+      }
+      // contiguous runs of non-withheld points
+      var runs = [], cur = [];
+      pts.forEach(function (p) { if (p.r.state === 'withheld') { if (cur.length) runs.push(cur); cur = []; } else cur.push(p); });
+      if (cur.length) runs.push(cur);
+      runs.forEach(function (run) {
+        var top = '', bot = '', mid = '';
+        run.forEach(function (p, k) {
+          var x1 = X(p.d - 0.5).toFixed(1), x2 = X(p.d + 0.5).toFixed(1);
+          top += (k ? ' L' : 'M') + x1 + ',' + Y(p.r.high).toFixed(1) + ' L' + x2 + ',' + Y(p.r.high).toFixed(1);
+          mid += (k ? ' L' : 'M') + x1 + ',' + Y(p.r.mid).toFixed(1) + ' L' + x2 + ',' + Y(p.r.mid).toFixed(1);
+        });
+        for (var k = run.length - 1; k >= 0; k--) {
+          var p = run[k];
+          bot += ' L' + X(p.d + 0.5).toFixed(1) + ',' + Y(p.r.low).toFixed(1) + ' L' + X(p.d - 0.5).toFixed(1) + ',' + Y(p.r.low).toFixed(1);
+        }
+        if (single) s += '<path d="' + top + bot + ' Z" fill="' + col + '" fill-opacity="0.22" stroke="none"/>';
+        s += '<path d="' + mid + '" fill="none" stroke="' + col + '" stroke-width="' + (single ? 2.5 : 2.5) + '" stroke-linejoin="round"/>';
+      });
+    });
+
+    // marker
+    var ud = Math.round(v.dew), mx = X(ud), off = ud < xmin || ud > xmax;
+    s += '<line x1="' + mx.toFixed(1) + '" x2="' + mx.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#F5EDF0" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    var lab = (off && ud < xmin ? '< ' : '') + 'You: ' + ud + DEG + (off ? (ud < xmin ? ' off chart' : ' off chart >') : '');
+    var pw = lab.length * 7 + 22, lx = Math.min(Math.max(mx, L + pw / 2 + 2), W - R - pw / 2 - 2);
+    s += '<rect x="' + (lx - pw / 2).toFixed(1) + '" y="' + (T + 2) + '" width="' + pw + '" height="20" rx="10" fill="#141016" stroke="#F5EDF0" stroke-width="1"/>';
+    s += '<text x="' + lx.toFixed(1) + '" y="' + (T + 16) + '" text-anchor="middle" fill="#F5EDF0" font-size="11.5" font-weight="600" font-family="Inter,system-ui,sans-serif">' + lab + '</text>';
+    if (!off) {
+      methods.forEach(function (mm) {
+        var r = DewCalc.adjustPace(mm, v.temp, ud, base, S.unit);
+        if (r.mid !== null) s += '<circle cx="' + mx.toFixed(1) + '" cy="' + Y(r.mid).toFixed(1) + '" r="5.5" fill="' + COLORS[mm] + '" stroke="#141016" stroke-width="2"/>';
+      });
+    }
+    s += '</svg>';
+    box.innerHTML = s;
+
+    var lg = '';
+    if (S.method === 'compare') {
+      ORDER.forEach(function (mm) { lg += '<span><i class="sw" style="background:' + COLORS[mm] + '"></i>' + DewCalc.METHODS[mm].name + ' midpoint</span>'; });
+    } else if (S.method === 'linear') {
+      lg += '<span><i class="sw" style="background:' + COLORS.linear + '"></i>Linear adjusted pace</span>';
+    } else {
+      lg += '<span><i class="sw" style="background:' + COLORS[S.method] + ';opacity:0.45"></i>Low to high band</span>';
+      lg += '<span><i class="sw" style="background:' + COLORS[S.method] + '"></i>Midpoint</span>';
+    }
+    if (anyHatch) lg += '<span><i class="sw hatch-sw"></i>Pace withheld</span>';
+    lg += '<span><i class="sw" style="background:#F5EDF0"></i>Your dew point</span>';
+    leg.innerHTML = lg;
+  }
+
+  /* ---------- main render ---------- */
+  function render() {
+    syncControls();
+    var v = validate();
+    showErrs(v.errs);
+    readout(v);
+    renderResult(v);
+    renderChart(v);
+    save();
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('[data-tab],[data-set]') : null;
+    if (!t) return;
+    if (t.hasAttribute('data-tab')) { S.tab = t.getAttribute('data-tab'); render(); return; }
+    var k = t.getAttribute('data-set'), val = t.getAttribute('data-val');
+    if (k === 'unit' && val !== S.unit) {
+      var p = DewCalc.parsePace(S.pace);
+      if (p !== null) S.pace = DewCalc.formatPace(DewCalc.convertPace(p, S.unit, val));
+      var c = num(S.custom);
+      if (isFinite(c) && c > 0) S.custom = fmt1(val === 'km' ? c * KM : c / KM).replace(/\.0$/, '');
+    }
+    S[k] = val;
+    render();
+  });
+  document.querySelectorAll('[data-bind]').forEach(function (inp) {
+    inp.addEventListener('input', function () { S[inp.getAttribute('data-bind')] = inp.value; render(); });
+  });
+  document.querySelectorAll('[data-tab]').forEach(function (b) {
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        S.tab = S.tab === 'training' ? 'race' : 'training'; render(); $('tab-' + S.tab).focus();
+      }
+    });
+  });
+
+  /* ---------- settings ---------- */
+  var lastFocus = null;
+  function openModal() {
+    lastFocus = document.activeElement;
+    $('set-method').value = S.defMethod; $('set-unit').value = S.defUnit;
+    $('confirm-box').hidden = true; $('set-toast').textContent = '';
+    $('modal').hidden = false; $('close').focus();
+  }
+  function closeModal() { $('modal').hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  $('gear').addEventListener('click', openModal);
+  $('close').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+  $('set-method').addEventListener('change', function () { S.defMethod = this.value; save(); $('set-toast').textContent = 'Default method saved.'; });
+  $('set-unit').addEventListener('change', function () { S.defUnit = this.value; save(); $('set-toast').textContent = 'Default unit saved.'; });
+  $('apply-def').addEventListener('click', function () {
+    if (S.unit !== S.defUnit) {
+      var p = DewCalc.parsePace(S.pace);
+      if (p !== null) S.pace = DewCalc.formatPace(DewCalc.convertPace(p, S.unit, S.defUnit));
+    }
+    S.method = S.defMethod; S.unit = S.defUnit; render();
+    $('set-toast').textContent = 'Defaults applied.';
+  });
+  $('reset').addEventListener('click', function () { $('confirm-box').hidden = false; $('reset-no').focus(); });
+  $('reset-no').addEventListener('click', function () { $('confirm-box').hidden = true; $('reset').focus(); });
+  $('reset-yes').addEventListener('click', function () {
+    try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+    var k; for (k in DEF) S[k] = DEF[k];
+    $('confirm-box').hidden = true;
+    $('set-method').value = S.defMethod; $('set-unit').value = S.defUnit;
+    render();
+    $('set-toast').textContent = 'Everything was reset.';
+  });
+
+  var rt = null;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { renderChart(validate()); }, 150); });
+  render();
+})();
+</script>
+</body>
+</html>
